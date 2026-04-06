@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Mood Fix 💗</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: #fff;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #start-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2.5rem;
+    z-index: 10;
+    transition: opacity 0.6s ease;
+  }
+
+  #start-screen.fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .main-question {
+    font-size: clamp(2rem, 8vw, 3.2rem);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: #fff;
+    text-align: center;
+    line-height: 1.2;
+    padding: 0 2rem;
+  }
+
+  .main-question span { color: #ff4da6; }
+
+  .fix-btn {
+    background: transparent;
+    border: 1.5px solid #ff4da6;
+    color: #ff4da6;
+    font-size: 1.2rem;
+    font-weight: 400;
+    padding: 1rem 2.8rem;
+    border-radius: 100px;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.2s ease;
+    box-shadow: 0 0 20px rgba(255,77,166,0.25), 0 0 40px rgba(255,77,166,0.1);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .fix-btn:hover {
+    background: rgba(255,77,166,0.1);
+    box-shadow: 0 0 30px rgba(255,77,166,0.4), 0 0 60px rgba(255,77,166,0.15);
+  }
+
+  .fix-btn:active {
+    transform: scale(0.95);
+  }
+
+  #result-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2.2rem;
+    z-index: 5;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    background: radial-gradient(ellipse at center bottom, rgba(255,77,166,0.18) 0%, #0a0a0a 70%);
+    padding: 2rem 1.8rem;
+    overflow: hidden;
+  }
+
+  #result-screen.visible { opacity: 1; }
+
+  .message-box {
+    text-align: center;
+    max-width: 380px;
+    opacity: 0;
+    transform: translateY(18px);
+    transition: all 0.5s ease;
+  }
+
+  .message-box.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .message-text {
+    font-size: clamp(1.2rem, 4.8vw, 1.5rem);
+    font-weight: 300;
+    line-height: 1.65;
+    color: #fff;
+    letter-spacing: 0.01em;
+  }
+
+  .message-text em {
+    color: #ff80bf;
+    font-style: normal;
+  }
+
+  .again-btn {
+    background: transparent;
+    border: 1px solid rgba(255,77,166,0.5);
+    color: rgba(255,128,191,0.9);
+    font-size: 0.95rem;
+    font-weight: 400;
+    padding: 0.75rem 2rem;
+    border-radius: 100px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    transition: opacity 0.5s ease 0.4s, transform 0.2s ease, background 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .again-btn.show { opacity: 1; }
+  .again-btn:active { transform: scale(0.96); }
+
+  .heart-particle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 20;
+    animation: floatUp linear forwards;
+    opacity: 0;
+    user-select: none;
+    line-height: 1;
+  }
+
+  @keyframes floatUp {
+    0%   { opacity: 0;   transform: translateY(0)     scale(0.3) rotate(-15deg); }
+    10%  { opacity: 1;   transform: translateY(-5vh)  scale(1)   rotate(7deg); }
+    65%  { opacity: 0.9; transform: translateY(-60vh) scale(0.9) rotate(-5deg); }
+    100% { opacity: 0;   transform: translateY(-95vh) scale(0.4) rotate(12deg); }
+  }
+</style>
+</head>
+<body>
+
+<div id="start-screen">
+  <p class="main-question">Masz<span> zły dzień?</span></p>
+  <button class="fix-btn" onclick="activate()">napraw mnie 💗</button>
+</div>
+
+<div id="result-screen">
+  <div class="message-box" id="msg-box">
+    <p class="message-text" id="msg-text"></p>
+  </div>
+  <button class="again-btn" id="again-btn" onclick="again()">jeszcze raz ✦</button>
+</div>
+
+<script>
+const messages = [
+  "Olej to. <em>Świat się nie zawali,</em> jak dzisiaj nic nie zrobisz.",
+  "Masz prawo do focha. Ja bym na Twoim miejscu <em>już dawno kogoś opieprzył.</em>",
+  "Jesteś inteligentniejsza niż <em>90% ludzi, których dziś spotkałaś.</em> Pamiętaj o tym.",
+  "Zjedz coś dobrego. <em>Głód to połowa Twojego złego humoru.</em>",
+  "Nie musisz być dzisiaj „miła\" <em>Bądź sobą,</em> to wystarczy.",
+  "Ten dzień jest słaby, <em>ale Ty nadal jesteś w porządku.</em>",
+  "Nie bierz wszystkiego do siebie. <em>Ludzie to często idioci.</em>",
+  "Jesteś twardą babką, dasz radę. <em>A jak nie teraz, to rano.</em>",
+  "Odpuść sobie bycie idealną. <em>To strasznie męczące.</em>",
+  "Jak potrzebujesz się wygadać, to słucham. <em>Jak nie, to milczę.</em>",
+  "Głowa do góry. <em>Jutro będziemy się z tego śmiać.</em>",
+  "Dobra robota z tym, co ostatnio ogarnęłaś. <em>Serio podziwiam.</em>",
+  "Wyglądasz najlepiej jak się śmiejesz, <em>ale z fochem też Ci do twarzy.</em>",
+  "Masz mnie po swojej stronie. <em>Zawsze.</em>",
+  "Wydry morskie trzymają się za łapki podczas snu, <em>żeby prąd ich nie rozdzielił.</em>",
+  "Pingwiny oświadczają się za pomocą kamyka. <em>Najprostszy pierścionek świata.</em>",
+  "Słonie myślą, że ludzie są uroczy — <em>tak samo jak my myślimy o szczeniakach.</em>",
+  "Krowy mają swoje najlepsze przyjaciółki i <em>stresują się, gdy są osobno.</em>",
+  "Szczury mają łaskotki i śmieją się. <em>Ty za to masz mnie.</em>",
+  "Koty mrugają powoli, żeby pokazać zaufanie. <em>To taki ich uścisk.</em>",
+  "Psy marzą o swoich właścicielach podczas snu. <em>Teraz śnisz swojemu psu.</em>",
+  "Koale śpią do 22 godzin na dobę. <em>To jest prawdziwy lifestyle.</em>",
+  "Jesteś moją ulubioną marudą. <em>Tak po prostu.</em>",
+  "Myślę o Tobie. <em>Tak tylko mówię.</em>",
+  "Twoje poczucie humoru to <em>Twoja najlepsza cecha.</em>",
+  "Jesteś po prostu fajnym człowiekiem. <em>Cieszę się, że Cię mam.</em>",
+  "Nie daj się tym debilom. <em>Jesteś klasę wyżej.</em>",
+  "Jesteś jedyną osobą, z którą mógłbym <em>nic nie robić cały dzień.</em>",
+  "Twoja energia jest zaraźliwa. <em>Nawet przez SMS-a.</em>",
+  "Dzięki, że jesteś. <em>To dużo zmienia w moim życiu.</em>",
+  "Jesteś powodem, dla którego <em>uśmiecham się do telefonu jak idiota.</em>",
+  "Mamy plan na wieczór: kanapa, koc <em>i zero myślenia.</em>",
+  "Chciałbym Cię teraz po prostu <em>przytulić i nic nie gadać.</em>",
+  "Jesteś moim ulubionym powiadomieniem <em>na ekranie.</em>",
+  "Dasz radę. <em>Masz to w genach.</em>",
+  "Twoja wrażliwość to Twoja siła, <em>nie słabość.</em>",
+  "Jestem z Ciebie dumny. <em>Tak po prostu.</em>",
+  "Jesteś warta więcej niż <em>wszystkie te problemy razem wzięte.</em>",
+  "Twoje serce jest ogromne. <em>Nie pozwól nikomu go zniszczyć.</em>",
+  "Masz w sobie magię, której inni nie widzą. <em>Ja ją widzę.</em>",
+  "Kocham Twój śmiech. <em>To mój ulubiony dźwięk.</em>",
+  "Jesteś po prostu autentyczna. <em>To dzisiaj rzadkość.</em>",
+  "Hej, uśmiechnij się. <em>Chociaż raz. Dla mnie.</em>",
+  "Wrony zapamiętują twarz kogoś, kto był dla nich niemiły. <em>Uważaj na nie.</em>",
+  "Złote rybki pamiętają rzeczy miesiącami. <em>3 sekundy to mit.</em>",
+  "Wiewiórki adoptują małe wiewiórki, <em>jeśli ich rodzice zaginą.</em>",
+  "Słonie pamiętają dobroć przez dekady. <em>Też tak robię.</em>",
+  "Nie daj się zwariować. <em>Świat i tak jest szalony.</em>",
+  "Twoja lojalność jest godna podziwu. <em>Mało takich ludzi.</em>",
+  "Jesteś najlepszym, <em>co mnie spotkało.</em>",
+  "Nie zmieniaj się pod nikogo. <em>Jesteś spoko taka, jaka jesteś.</em>",
+  "Zrób sobie gorącą kąpiel. <em>To resetuje mózg.</em>",
+  "Twoja intuicja rzadko Cię myli. <em>Ufaj jej.</em>",
+  "Lubię to, że <em>nie owijasz w bawełnę.</em>",
+  "Jesteś moim ulubionym człowiekiem. <em>Tak po prostu.</em>",
+];
+
+let lastIdx = -1;
+
+function pickRandom() {
+  let idx;
+  do { idx = Math.floor(Math.random() * messages.length); } while (idx === lastIdx && messages.length > 1);
+  lastIdx = idx;
+  return messages[idx];
+}
+
+function spawnHearts() {
+  const chars = ['💗','💕','🩷','💗','💕','💗','🩷','💗'];
+  const count = 30;
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const h = document.createElement('div');
+      h.className = 'heart-particle';
+      h.textContent = chars[Math.floor(Math.random() * chars.length)];
+      h.style.left = (2 + Math.random() * 96) + 'vw';
+      h.style.bottom = (Math.random() * 6) + 'vh';
+      const size = 2.8 + Math.random() * 3.2;
+      h.style.fontSize = size + 'rem';
+      const dur = 2.6 + Math.random() * 2.4;
+      h.style.animationDuration = dur + 's';
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), dur * 1000 + 100);
+    }, i * 55 + Math.random() * 80);
+  }
+}
+
+function showContent() {
+  const msgText  = document.getElementById('msg-text');
+  const msgBox   = document.getElementById('msg-box');
+  const againBtn = document.getElementById('again-btn');
+
+  msgBox.classList.remove('show');
+  againBtn.classList.remove('show');
+
+  msgText.innerHTML = pickRandom();
+
+  setTimeout(() => msgBox.classList.add('show'), 100);
+  setTimeout(() => againBtn.classList.add('show'), 420);
+}
+
+function activate() {
+  document.getElementById('start-screen').classList.add('fade-out');
+  spawnHearts();
+  setTimeout(() => {
+    document.getElementById('result-screen').classList.add('visible');
+    showContent();
+  }, 450);
+}
+
+function again() {
+  document.getElementById('msg-box').classList.remove('show');
+  document.getElementById('again-btn').classList.remove('show');
+  spawnHearts();
+  setTimeout(showContent, 360);
+}
+</script>
+</body>
+</html>
